@@ -33,7 +33,11 @@ class App:
 
     def update_playlists_list(self):
         if self.data_file:
-            with open(self.data_file, "r") as myfile: self.playlists = eval(myfile.read())
+            try:
+                with open(self.data_file, "r") as myfile: self.playlists = eval(myfile.read())
+            except FileNotFoundError:
+                os.makedirs("data")
+                with open(self.data_file, "w") as myfile: myfile.write("{}")
         self.playlists["all"] = self.songs.copy()
 
     def download(self, url: str):
@@ -80,6 +84,12 @@ class App:
                 self.play(self.currently_playing_index)
                 self.currently_playing_index += 1
 
+    @staticmethod
+    def remove_dups(array: list[str]):
+        new_array = []
+        for item in array:
+            if item not in new_array: new_array.append(item)
+        return new_array
 
 def seconds_to_hrs(seconds: int | float):
     s = int(seconds % 60)
@@ -113,6 +123,7 @@ def main():
                     app.downloadable_songs.append(result.get('url'))
 
         elif command == "download": 
+            print("Downloading...")
             app.download(app.downloadable_songs[int(args[0]) - 1])
             app.update_songs_list()
             print("Successfully downloaded the audio!!")
@@ -142,6 +153,7 @@ def main():
         
         elif command == "playlist":
             app.playlists[args[0]] = []
+            app.current_playlist = args[0]
             print(f"Created a new playlist named {args[0]}!!")
 
         elif command == "loc":
@@ -159,6 +171,18 @@ def main():
         elif command == "shuffle":
             random.shuffle(app.playlists[app.current_playlist])
             print("Shuffled the current playlist!!")
+
+        elif command == "add":
+            print(f"Added the following songs to the playlist '{app.current_playlist}': ")
+            for arg in args:
+                app.playlists[app.current_playlist].append(app.songs[int(arg) - 1])
+                print(f"{int(arg)}.", app.songs[int(arg) - 1])
+            app.playlists[app.current_playlist] = app.remove_dups(app.playlists[app.current_playlist])
+
+        elif command == "save":
+            with open("data/playlists.cmp", "w", encoding="utf-8") as myfile:
+                myfile.write(str(app.playlists))
+            print("Successfully saved the changes to playlists!")
 
 if __name__ == "__main__":
     main()
